@@ -1,0 +1,7 @@
+<!DOCTYPE html><link rel="icon" href="data:,"><script type="importmap">{"imports":{"three":"../three.module.min.js"}}</script><body style="margin:0"><script type="module">
+// Shows every vehicle close up: http://localhost:8123/tools/vehicles.html
+import * as THREE from 'three'; import { makeAtlas, makeObstacles, makeNote } from '../art.js';
+await document.fonts.ready; const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(1800, 1200); document.body.append(r.domElement); const s = new THREE.Scene(); s.background = new THREE.Color(0x9fc9e2); s.add(new THREE.HemisphereLight(0xdcefff, 0xd9b48c, 2.1)); const d = new THREE.DirectionalLight(0xfff0d0, 2.2); d.position.set(-3, 7, 7); s.add(d);
+const T = makeObstacles.length ? null : (window.A = makeAtlas(), makeObstacles()), mat = new THREE.MeshLambertMaterial({ map: window.A, vertexColors: true }), cam = new THREE.PerspectiveCamera(32, 1, .1, 60); r.setScissorTest(true);
+[...'TMSABb'].forEach((k, i) => { const m = new THREE.Mesh(T[k].geo, mat); s.add(m); const small = 'Bb'.includes(k), D = small ? 4.6 : k === 'T' || k === 'M' ? 9 : 7; cam.position.set(-D * .62, D * .42, D * .72); cam.lookAt(0, small ? .8 : 1.3, -T[k].len * .22); const x = i % 3 * 600, y = i < 3 ? 600 : 0; r.setViewport(x, y, 600, 600); r.setScissor(x, y, 600, 600); r.render(s, cam); s.remove(m); }); document.title = 'ok';
+</script>

@@ -1,0 +1,35 @@
+// Mom's lines: [Nepali, English subtitle]. After editing, run: node --env-file=../.env tools/voices.mjs <key>
+export const LINES = {
+  scold0: ['ए बाबु! कहाँ भाग्छस्?', 'Hey kid! Where are you running?'],
+  scold1: ['होमवर्क गरिस्?', 'Did you do your homework?'],
+  scold2: ['पर्ख् त पर्ख्!', 'Just you wait!'],
+  scold3: ['खाना कसले खान्छ?', 'Who is going to eat this food?'],
+  scold4: ['बाउलाई भनिदिन्छु है!', "I'm telling your dad!"],
+  scold5: ['मोबाइल मात्रै हेर्छस्!', 'Always on that phone!'],
+  scold6: ['यता आइज!', 'Come here!'],
+  scold7: ['घर आइज, अनि देखाउँछु!', 'Wait till you get home!'],
+  scold8: ['कोठा कसले मिलाउँछ?', 'Who will tidy your room?'],
+  slipper: ['चप्पलले हान्छु!', 'Slipper incoming! Change lane!'],
+  stumble: ['अब समातेँ!', 'Got you now!'],
+  caught: ['समातिहालेँ!', 'Caught you!'],
+};
+// The boy's lines. re_<key> answers Mom's line <key>; the rest fit what is happening in the game.
+export const BOY = {
+  re_scold0: ['आउँदिनँ!', "I'm not coming!"],
+  re_scold1: ['भोलि गर्छु!', "I'll do it tomorrow!"],
+  re_scold2: ['सक्नुहुन्न!', "You can't catch me!"],
+  re_scold3: ['पाँच मिनेट, आमा!', 'Five minutes, Mom!'],
+  re_scold4: ['नभन्नुस् न, आमा!', "Don't tell him, Mom!"],
+  re_scold5: ['एउटा गेम मात्रै!', 'Just one game!'],
+  re_scold6: ['हुँदैन! हुँदैन!', 'No way! No way!'],
+  re_scold7: ['सरी, आमा!', 'Sorry, Mom!'],
+  re_scold8: ['पछि मिलाउँछु!', "I'll tidy it later!"],
+  missed: ['लागेन! लागेन!', 'Missed me!'],
+  ouch: ['ऐया!', 'Ouch!'],
+  busted: ['सरी! सरी, आमा!', 'Sorry! Sorry, Mom!'],
+  momo: ['आहा! मोमो!', 'Yum! Momo!'],
+  chiya: ['ओहो! कति छिटो!', 'Whoa! So fast!'],
+  kite: ['म उडेँ!', "I'm flying!"],
+  topi: ['अब डर छैन!', 'Not scared now!'],
+  selroti: ['पैसै पैसा!', 'Money everywhere!'],
+};

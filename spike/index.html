@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d3f72">
+<link rel="icon" href="data:,">
+<title>Fuchche Run</title>
+<style>
+  :root { --ink:#14284b; --gold:#ffc531; --red:#d8382f; --paper:#fff6e3; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#7cc4ec; touch-action:none;
+    -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent;
+    font-family:ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold","Nunito",system-ui,sans-serif; color:var(--ink); }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  [hidden] { display:none !important; }
+  button { font:inherit; color:inherit; border:0; cursor:pointer; }
+  button:focus-visible { outline:4px solid #fff; outline-offset:3px; }
+
+  #hud { position:fixed; inset:0; pointer-events:none;
+    padding:max(14px,env(safe-area-inset-top)) 16px 0; display:flex; justify-content:space-between; align-items:flex-start; }
+  .score { color:#fff; text-shadow:0 3px 0 rgba(20,40,75,.55); font-weight:900; line-height:1; }
+  .score b { font-size:clamp(34px,9vw,54px); font-variant-numeric:tabular-nums; }
+  .score span { display:inline-block; margin-left:6px; font-size:20px; color:var(--gold); }
+  .right { display:flex; gap:8px; align-items:center; }
+  .chip { background:var(--ink); color:#fff; border-radius:999px; padding:9px 15px; font-weight:800; font-size:18px; font-variant-numeric:tabular-nums; }
+  .chip i { display:inline-block; width:22px; height:13px; border-radius:2px; background:radial-gradient(circle at 28% 50%,#8e2f6b 0 3.5px,#f3b3d2 4px); margin-right:7px; vertical-align:-1px; }
+  #mute, #pause { pointer-events:auto; min-width:44px; min-height:40px; }
+
+  .screen { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; text-align:center;
+    padding:max(28px,env(safe-area-inset-top)) 22px max(34px,env(safe-area-inset-bottom)); }
+  h1 { margin:0; font-weight:900; font-size:clamp(46px,14vw,96px); line-height:.86; letter-spacing:-.03em; color:#fff;
+    text-shadow:0 5px 0 var(--red),0 9px 0 rgba(20,40,75,.45); transform:rotate(-3deg); }
+
+  #loading { background:#1d3f72; justify-content:center; gap:30px; transition:opacity .45s; z-index:5; }
+  #loading.out { opacity:0; pointer-events:none; }
+  .bar { width:min(320px,76vw); height:18px; border-radius:99px; background:#14284b; overflow:hidden; padding:4px; }
+  .bar div { height:100%; width:0; border-radius:99px; background:var(--gold); transition:width .15s; }
+  #loadmsg { color:#cfe4ff; font-weight:700; min-height:1.4em; }
+
+  #menu { justify-content:space-between; }
+  .go { background:var(--gold); padding:18px 42px; border-radius:20px; font-size:24px; font-weight:900; box-shadow:0 7px 0 #c5821a; }
+  .go:active { transform:translateY(5px); box-shadow:0 2px 0 #c5821a; }
+  .help { color:#fff; font-weight:700; text-shadow:0 2px 4px rgba(20,40,75,.8); margin:18px 0 0; }
+
+  #paused { justify-content:center; background:rgba(20,34,66,.55); z-index:4; }
+  .plain { display:block; margin:16px auto 0; padding:10px 20px; background:none; color:inherit; font-size:17px; font-weight:800; text-decoration:underline; }
+  #pause s { display:inline-block; width:12px; height:14px; border:solid #fff; border-width:0 4px; vertical-align:-1px; box-sizing:border-box; }
+  #count { position:fixed; inset:0; display:grid; place-items:center; pointer-events:none; color:#fff; font-weight:900; font-size:130px; text-shadow:0 6px 0 var(--red),0 10px 0 rgba(20,40,75,.4); animation:shout .28s; z-index:3; }
+  #over { justify-content:flex-end; pointer-events:none; } #over .card { pointer-events:auto; }
+  .card { background:var(--paper); border-radius:28px; padding:16px 26px 26px; width:min(350px,100%); }
+  .card h2 { margin:0 0 2px; font-size:27px; font-weight:900; }
+  .card strong { display:block; font-size:52px; line-height:1.05; font-weight:900; font-variant-numeric:tabular-nums; }
+  .card p { margin:2px 0 14px; font-weight:700; }
+  #powers { position:fixed; left:16px; top:calc(max(14px,env(safe-area-inset-top)) + 66px); display:flex; flex-direction:column; gap:7px; pointer-events:none; }
+  .pw { display:flex; align-items:center; gap:8px; background:var(--ink); color:#fff; border-radius:14px; padding:5px 11px 5px 7px; font-weight:800; font-size:14px; }
+  .pw em { font-style:normal; font-size:23px; line-height:1; }
+  .pw u { display:block; width:60px; height:6px; border-radius:6px; background:#40557d; margin-top:3px; overflow:hidden; } .pw u s { display:block; height:100%; background:var(--gold); }
+  #toast { position:fixed; left:0; right:0; top:23%; text-align:center; pointer-events:none; color:#fff; font-weight:900; font-size:clamp(28px,8vw,46px); line-height:1.1; text-shadow:0 4px 0 var(--red),0 7px 0 rgba(20,40,75,.4); opacity:0; }
+  #toast.on { animation:pop 1.5s ease-out; } #toast small { display:block; font-size:.5em; text-shadow:0 2px 0 var(--ink); }
+  @keyframes pop { 0% { opacity:0; transform:scale(.5); } 12% { opacity:1; transform:scale(1.1); } 20%,75% { opacity:1; transform:scale(1); } 100% { opacity:0; transform:translateY(-20px); } }
+  #bubble { position:fixed; left:14px; bottom:max(20px,env(safe-area-inset-bottom)); max-width:min(76vw,330px); background:#fff; border:4px solid var(--red); border-radius:22px; padding:9px 15px 11px; font-weight:900; font-size:21px; line-height:1.25; pointer-events:none; transform-origin:70% 0; animation:shout .28s; }
+  #bubble small { display:block; font-size:13px; font-weight:700; color:#5b4a3a; }
+  #bubble::before { content:""; position:absolute; top:-17px; left:62%; border:9px solid transparent; border-bottom-color:var(--red); border-top:0; border-bottom-width:15px; }
+  @keyframes shout { 0% { transform:scale(.3) rotate(-7deg); } 60% { transform:scale(1.1) rotate(3deg); } 100% { transform:none; } }
+  #reply { position:fixed; right:14px; top:25%; max-width:min(60vw,260px); background:#fff; border:4px solid #1f7ae0; border-radius:22px; padding:7px 14px 9px; font-weight:900; font-size:19px; line-height:1.25; pointer-events:none; transform-origin:0 100%; animation:shout .28s; }
+  #reply small { display:block; font-size:12px; font-weight:700; color:#5b4a3a; }
+  #reply::before { content:""; position:absolute; bottom:-17px; left:16%; border:9px solid transparent; border-top-color:#1f7ae0; border-bottom:0; border-top-width:15px; }
+  #reply.end { right:auto; left:14px; top:27%; transform-origin:50% 100%; }
+  #busted { position:fixed; inset:-20%; pointer-events:none; background:repeating-conic-gradient(#fff 0 2deg,transparent 2deg 7deg,rgba(255,60,50,.85) 7deg 8.5deg,transparent 8.5deg 13deg); -webkit-mask:radial-gradient(closest-side,transparent 52%,#000 78%); mask:radial-gradient(closest-side,transparent 52%,#000 78%); animation:lines .5s steps(3) infinite; }
+  @keyframes lines { to { transform:rotate(9deg) scale(1.06); } }
+  @media (prefers-reduced-motion:reduce) { #bubble, #reply, #busted { animation:none; } }
+  #fps { position:fixed; left:10px; bottom:10px; color:#fff; background:var(--ink); font:12px monospace; padding:4px 7px; }
+</style>
+<script type="importmap">{ "imports": { "three": "./three.module.min.js" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" hidden>
+  <div class="score"><b id="score">0</b><span id="mult">x1</span></div>
+  <div class="right"><div class="chip"><i></i>रु <span id="coins">0</span></div><button class="chip" id="pause" aria-label="Pause"><s></s></button><button class="chip" id="mute" aria-label="Mute sound">♪</button></div>
+</div>
+
+<div id="powers"></div><div id="toast" role="status"></div><div id="busted" hidden></div><div id="bubble" lang="ne" hidden></div><div id="reply" lang="ne" hidden></div>
+
+<div id="menu" class="screen" hidden>
+  <h1>Fuchche<br>Run</h1>
+  <div><button class="go" id="play">Tap to play</button><p class="help">Mom is coming! Swipe or use arrow keys to run, jump and roll</p></div>
+</div>
+
+<div id="paused" class="screen" role="dialog" aria-label="Paused" hidden>
+  <div class="card"><h2>Paused</h2><p>Mom is waiting too...</p><button class="go" id="resume">Resume</button><button class="plain" id="restart">Start over</button></div>
+</div>
+<div id="count" role="status" hidden></div>
+
+<div id="over" class="screen" hidden>
+  <div class="card"><h2 id="overtitle">Crashed!</h2><strong id="final">0</strong><p id="detail"></p><button class="go" id="again">Run again</button></div>
+</div>
+
+<div id="loading" class="screen">
+  <h1>Fuchche<br>Run</h1>
+  <div class="bar" role="progressbar" aria-label="Loading"><div id="bar"></div></div>
+  <div id="loadmsg">Loading</div>
+</div>
+<div id="fps" hidden></div>
+
+<script>
+  addEventListener('error', e => { document.getElementById('loadmsg').textContent = 'Could not load: ' + (e.message || 'file missing') });
+  addEventListener('unhandledrejection', e => { document.getElementById('loadmsg').textContent = 'Could not load: ' + e.reason });
+</script>
+<script type="module" src="./game.js"></script>
+</body>
+</html>

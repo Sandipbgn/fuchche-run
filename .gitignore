@@ -1,0 +1,8 @@
+.env
+.env.*
+*.MOV
+node_modules/
+.DS_Store
+# private source material: never publish
+/character/*
+!/character/heads/
