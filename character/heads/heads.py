@@ -10,16 +10,16 @@ T={}
 def t(p,w): T[p]=w
 def lr(p,w): t(p%'l' if '%s' in p else p,w); t(p%'r',w)
 E='expression/units/caucasian/'
-lr('eyes/%s-eye-scale-incr',1.15 if not MOM else .85); lr('cheek/%s-cheek-volume-incr',.75 if not MOM else .35); lr('eyes/%s-eye-height2-incr',.25)
+lr('eyes/%s-eye-scale-incr',1.35 if not MOM else .85); lr('cheek/%s-cheek-volume-incr',.3 if not MOM else .25); lr('eyes/%s-eye-height2-incr',.25)
 if MOM:
     for s in ('left','right'): t(E+f'eyebrows-{s}-down',.75); t(E+f'eyebrows-{s}-extern-up',.45); t(E+f'eye-{s}-opened-up',.75); t(E+f'nose-{s}-elevation',.4)
     t(E+'mouth-open',.6); t('chin/chin-width-decr',.45); t('nose/nose-scale-horiz-decr',.35); lr('cheek/%s-cheek-bones-incr',.3); t(E+'mouth-retraction',.25); t('head/head-round',.4); t('mouth/mouth-upperlip-volume-incr',.4); t('mouth/mouth-lowerlip-volume-incr',.4); t('neck/neck-scale-horiz-decr',.2)
 else:
-    t('head/head-round',.55); t('nose/nose-scale-vert-decr',.55); t('nose/nose-scale-horiz-decr',.3); t('mouth/mouth-scale-horiz-decr',.25); t('chin/chin-height-decr',.35); t('nose/nose-point-up',.35); t('nose/nose-volume-decr',.3); t(E+'mouth-corner-puller',.42); t('chin/chin-width-decr',.2); lr('ears/%s-ear-wing-incr',.3); t('neck/neck-scale-horiz-decr',.35)
+    t('head/head-round',.25); t('nose/nose-scale-vert-decr',.12); t('nose/nose-scale-horiz-decr',.12); t('mouth/mouth-scale-horiz-decr',.25); t('chin/chin-height-decr',.15); t('nose/nose-point-up',.1); t('nose/nose-volume-decr',.1); t(E+'mouth-corner-puller',.6); t('mouth/mouth-trans-up',.55); t('mouth/mouth-upperlip-volume-incr',.2); t('chin/chin-width-decr',.35); lr('ears/%s-ear-wing-incr',.3); t('neck/neck-scale-horiz-decr',.35)
     for s in ('left','right'): t(E+f'eyebrows-{s}-up',.25); t(E+f'eye-{s}-opened-up',.05)
 n=len(o.data.vertices); D=np.zeros((n,3))
 for p,w in T.items(): D+=target(TD+p+'.target.gz',n)*w
-set_delta(o,D); bpy.context.view_layer.update(); W=coords(o)
+blink=sum(target(TD+E+f'eye-{q}-closure.target.gz',n) for q in ('left','right')); set_delta(o,D); bpy.context.view_layer.update(); W=coords(o)
 vg={g.name:g.index for g in o.vertex_groups}; grp=lambda name:np.array([any(g.group==vg[name] for g in v.groups) for v in o.data.vertices])
 eyeL=W[grp('joint-l-eye')].mean(0); eyeR=W[grp('joint-r-eye')].mean(0); neck=W[grp('joint-neck')].mean(0); body=grp('body')
 head=body&(W[:,2]>neck[2]-.05)&(abs(W[:,0])<.12)
@@ -37,13 +37,18 @@ HN='braid01' if MOM else 'short02'; hairo=add(f'hair/{HN}/{HN}.mhclo','Hair')
 bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get()
 def tris(ob,sub=0,mask=None):
     for m in list(ob.modifiers): ob.modifiers.remove(m)
-    if mask is not None: g=ob.vertex_groups.new(name='keep_'); g.add([int(i) for i in np.where(mask)[0]],1,'REPLACE'); m=ob.modifiers.new('k','MASK'); m.vertex_group=g.name
+    if mask is not None: g=ob.vertex_groups.new(name='keep_'); g.add([int(i) for i in np.where(mask)[0]],1,'REPLACE'); m=ob.modifiers.new('k','MASK'); m.vertex_group=g.name; globals().__setitem__('KH',g.name)
     if sub: m=ob.modifiers.new('s','SUBSURF'); m.levels=sub
     dg=bpy.context.evaluated_depsgraph_get(); me=bpy.data.meshes.new_from_object(ob.evaluated_get(dg)); me.transform(ob.matrix_world); me.calc_loop_triangles()
     P=np.array([v.co for v in me.vertices]); N=np.array([v.normal for v in me.vertices]); L=np.array([l.vertex_index for l in me.loops]); U=np.empty(len(me.loops)*2); me.uv_layers[0].data.foreach_get('uv',U); U=U.reshape(-1,2); F=np.array([q.loops for q in me.loop_triangles])
     return P,N,L,U,F
-wr=W[grp('joint-l-hand')].mean(0); hm=body&(W[:,0]>wr[0]-.012)&(W[:,2]>wr[2]-.2)&(W[:,2]<wr[2]+.1); hd=tris(o,0,hm); sk=tris(o,1,head); hr=tris(hairo); ey=tris(eyes,1); br=tris(brow); la=tris(lash); te=tris(teeth) if MOM else None
+wr=W[grp('joint-l-hand')].mean(0); hm=body&(W[:,0]>wr[0]-.012)&(W[:,2]>wr[2]-.2)&(W[:,2]<wr[2]+.1); hd=tris(o,0,hm); an=W[grp('joint-l-ankle')].mean(0); fm=body&(W[:,0]>0)&(W[:,2]<an[2]+.035); ft=tris(o,1,fm); sk=tris(o,1,head); hr=tris(hairo); ey=tris(eyes,1); br=tris(brow); la=tris(lash); te=tris(teeth) if MOM else None
 J=lambda q:W[grp('joint-l-'+q)].mean(0)
+set_delta(o,D+blink*(1.25 if MOM else 1.2)); bpy.context.view_layer.update()
+def posed(mask):
+    for m in list(o.modifiers): o.modifiers.remove(m)
+    m=o.modifiers.new('k','MASK'); m.vertex_group=KH; m=o.modifiers.new('s','SUBSURF'); m.levels=1; dg=bpy.context.evaluated_depsgraph_get(); me=bpy.data.meshes.new_from_object(o.evaluated_get(dg)); me.transform(o.matrix_world); return np.array([v.co for v in me.vertices])
+SB=posed(head); set_delta(o,D); bpy.context.view_layer.update(); assert len(SB)==len(sk[0])
 def img(path): 
     im=bpy.data.images.load(path); a=np.empty(len(im.pixels),dtype=np.float32); im.pixels.foreach_get(a); return a.reshape(im.size[1],im.size[0],4)
 def tex_of(ob,skip='normal'):
@@ -81,12 +86,12 @@ u0=U[F.ravel()].min(0)-.004; u1=U[F.ravel()].max(0)+.004; print('uv box',u0,u1)
 x0,y0,x1,y1=[int(v) for v in (u0[0]*Wd,u0[1]*H,u1[0]*Wd,u1[1]*H)]; x0=max(x0,0);y0=max(y0,0)
 def save(a,name):
     im=bpy.data.images.new(name,a.shape[1],a.shape[0],alpha=False); q=a.copy(); q[...,3]=1; im.pixels.foreach_set(q.astype(np.float32).ravel()); im.filepath_raw=OUT+name+'.png'; im.file_format='PNG'; im.save()
-ht=img(A+f'hair/{HN}/{HN}_diffuse.png'); al=ht[...,3:]; lu=ht[...,:3]@np.array([.3,.6,.1]); lu=(lu/np.percentile(lu[al[...,0]>.5],90)).clip(0,1.3)[...,None]; ht[...,:3]=np.array([.055,.036,.028])+lu*np.array([.17,.115,.085]); hi=bpy.data.images.new('hair',ht.shape[1],ht.shape[0],alpha=True); hi.pixels.foreach_set(ht.astype(np.float32).ravel()); hi.filepath_raw=OUT+who+'-hair.png'; hi.file_format='PNG'; hi.save()
+ht=img(A+f'hair/{HN}/{HN}_diffuse.png'); al=ht[...,3:]; lu=ht[...,:3]@np.array([.3,.6,.1]); lu=(lu/np.percentile(lu[al[...,0]>.5],90)).clip(0,1.3)[...,None]; ht[...,:3]=np.array([.022,.015,.012])+(lu**1.1*np.array([.085,.058,.045]) if MOM else lu**2*np.array([.21,.14,.10])); hi=bpy.data.images.new('hair',ht.shape[1],ht.shape[0],alpha=True); hi.pixels.foreach_set(ht.astype(np.float32).ravel()); hi.filepath_raw=OUT+who+'-hair.png'; hi.file_format='PNG'; hi.save()
 save(skin[y0:y1,x0:x1],who+'-skin'); ee=img(A+'eyes/materials/brown_eye.png'); ee[...,:3]=np.clip(ee[...,:3]**.85*1.12,0,1); rd=ee[...,0]-ee[...,2]; ir=np.clip((.62-ee[...,1])*4,0,1)[...,None]; ee[...,:3]=ee[...,:3]*(1-ir)+ee[...,:3].mean(-1,keepdims=True)*np.array([1.0,.62,.38])*ir; save(ee,who+'-eye')
 if MOM: save(tex_of(teeth),who+'-teeth')
 # to game space: chin at 0, up = y, facing +z, crown at 1
 k=1/(top-chin); org=np.array([0,(eyeL[1]+eyeR[1])/2,chin]); G=lambda p:np.stack([(p[:,0]-org[0])*k,(p[:,2]-org[2])*k,-(p[:,1]-org[1])*k],1); R=lambda q:np.stack([q[:,0],q[:,2],-q[:,1]],1)
-def pack(m,box=None):
+def pack(m,box=None,shut=None):
     p,nn,l,u,f=m; p=G(p); nn=R(nn); uu=u.copy()
     if box: uu=(uu*[Wd,H]-[box[0],box[1]])/[box[2]-box[0],box[3]-box[1]]
     key={}; pos=[];nor=[];uv=[];idx=[]
@@ -94,10 +99,12 @@ def pack(m,box=None):
         a=(int(l[li]),round(float(uu[li,0]),5),round(float(uu[li,1]),5))
         if a not in key: key[a]=len(pos); pos.append(p[a[0]]);nor.append(nn[a[0]]);uv.append(uu[li])
         idx.append(key[a])
+    if shut is not None: q3=G(shut); inv=[k0[0] for k0 in key]; extra=[round(float(x),5) for x in (q3[inv]-p[inv]).ravel()]
     r=lambda z:[round(float(x),5) for x in np.array(z).ravel()]
-    return dict(p=r(pos),n=r(nor),u=r(uv),i=idx)
-out=dict(skin=pack(sk,(x0,y0,x1,y1)),eyes=pack(ey)); 
+    return dict(p=r(pos),n=r(nor),u=r(uv),i=idx,**({'shut':extra} if shut is not None else {}))
+out=dict(skin=pack(sk,(x0,y0,x1,y1),SB),eyes=pack(ey)); 
 out['hair']=pack(hr); m=pack(hd,(x0,y0,x1,y1)); m.pop('n'); g=lambda q:G(J(q)[None])[0].tolist(); m['j']=dict(wrist=g('hand'),mid=g('finger-3-4'),index=g('finger-2-1'),pinky=g('finger-5-1')); out['hand']=m; print('hand',m['j'],len(m['i'])//3)
+m=pack(ft,(x0,y0,x1,y1)); m['ankle']=G(an[None])[0].tolist(); out['foot']=m
 if MOM: out['teeth']=pack(te)
 # bald skull radius in every direction, ears ignored: the hair is grown on this
 EV=ear; bmf=[]; me=o.data; keepf=[tuple(q.vertices) for q in me.polygons if all(head[v] and not ear[v] for v in q.vertices)]; b2=BVHTree.FromPolygons([tuple(p) for p in W],keepf)

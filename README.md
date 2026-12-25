@@ -4,7 +4,7 @@ A 3D endless runner for phone and desktop browsers. Fuchche, a cheeky kid in dau
 
 **Play:** <https://fuchche-run.syntaxkitchen.com>
 
-About 10 MB, built with Three.js, with no build step.
+About 11 MB, built with Three.js, with no build step.
 
 ## Run it locally
 
